@@ -1,0 +1,6 @@
+{# Renders one form field with its label and validation errors #}
+<div class="field {{ 'has-error' if field.errors }}">
+    {{ field.label }}
+    {{ field(placeholder=placeholder, autocomplete=autocomplete) }}
+    {% for err in field.errors %}<div class="error">{{ err }}</div>{% endfor %}
+</div>

@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="hero">
+    <span class="topic">Topic ID {{ project.TOPIC_ID }} &middot; {{ project.TOPIC_NAME }}</span>
+    <h1>{{ project.PROJECT_TITLE }}</h1>
+    <p>When an app calls a hosted AI model, the user waits for the first word of the answer. Most requests
+       arrive quickly, but some take several times longer. These <strong>latency spikes</strong> make AI
+       features feel slow and unreliable.</p>
+    <div class="actions">
+        {% if current_user.is_authenticated %}
+            <a class="btn" href="{{ url_for('dashboard') }}">Open the research dashboard</a>
+        {% else %}
+            <a class="btn" href="{{ url_for('register') }}">Create an account</a>
+            <a class="btn secondary" href="{{ url_for('login') }}">Sign in</a>
+        {% endif %}
+    </div>
+</section>
+
+<div class="grid cols-2">
+    <div class="card">
+        <span class="eyebrow">Engineering problem</span>
+        <h2>Why tail latency matters</h2>
+        <p>Average latency hides the slow requests users actually notice. Engineers therefore track the
+           <strong>p95</strong> latency (the time within which 95&nbsp;% of requests finish) alongside the
+           median (<strong>p50</strong>). A large gap between them signals unstable service.</p>
+        <p class="muted small">This project measures time-to-first-token (TTFT): network travel, queuing and the
+           model's prompt processing, up to the first generated token.</p>
+    </div>
+    <div class="card">
+        <span class="eyebrow">Research question</span>
+        <h2>What this application answers</h2>
+        <p>{{ project.RESEARCH_QUESTION }}</p>
+        <p class="muted small">Comparison groups: <span class="tag tokyo">Asia (Tokyo)</span>
+           <span class="tag us">US (Central)</span></p>
+    </div>
+</div>
+
+<div class="card">
+    <span class="eyebrow">Application purpose</span>
+    <h2>What you can do here</h2>
+    <ol class="steps">
+        <li>Create an account and sign in to reach the protected research dashboard.</li>
+        <li>Run the analysis pipeline on the approved Kaggle dataset (LLM Latency Tracker, CC-BY-4.0).</li>
+        <li>Review descriptive statistics, skewness, outliers, correlation and the Tokyo vs US comparison.</li>
+        <li>Explore three static graphs and play two data animations that move day by day.</li>
+        <li>Inspect the cleaned data, the unique filter and every cleaning step on the Dataset page.</li>
+    </ol>
+</div>
+{% endblock %}

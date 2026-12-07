@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Sign In · {{ project.TOPIC_ID }}{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block flashes %}{% endblock %}
+{% block content %}
+<section class="auth-stage">
+    {% include '_auth_background.html' %}
+    <div class="auth-card">
+        <div class="pulse">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,13 6,13 8,8 11,18 14,5 16,13 22,13"/></svg>
+        </div>
+        <div class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <h1>Sign In</h1>
+        <p class="sub">Access the protected latency research dashboard</p>
+        {% include '_flashes.html' %}
+        <form method="POST" novalidate>
+            {{ form.hidden_tag() }}
+            {% with field=form.email, placeholder="you@example.com", autocomplete="email" %}{% include '_field.html' %}{% endwith %}
+            {% with field=form.password, placeholder="Your password", autocomplete="current-password" %}{% include '_field.html' %}{% endwith %}
+            <button type="submit" class="btn">Sign In</button>
+        </form>
+        <p class="auth-switch">No account yet? <a href="{{ url_for('register') }}">Create one</a></p>
+    </div>
+</section>
+{% endblock %}

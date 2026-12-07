@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Latency pulse logo">
+  <rect width="64" height="64" rx="14" fill="#4f46e5"/>
+  <polyline points="6,36 18,36 23,22 30,48 37,14 43,36 58,36" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

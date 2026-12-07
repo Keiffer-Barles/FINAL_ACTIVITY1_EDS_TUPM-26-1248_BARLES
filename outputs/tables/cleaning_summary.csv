@@ -1,0 +1,17 @@
+step,rows
+Rows loaded from daily_aggregates.csv (day x provider x region x probe type),27236
+Conversion failures: date,0
+Conversion failures: p50_ms,0
+Conversion failures: p95_ms,0
+Conversion failures: samples,0
+Conversion failures: success_pct,0
+After filter: All standardized rows,27236
+After filter: probe_type = inference and metric = ttft,1753
+"After filter: Region in ap-tokyo, us-central",864
+After filter: Date between 2026-07-24 and 2026-12-07,864
+Rows with missing p50/p95 dropped,0
+Duplicate rows removed,0
+"Failed days removed (0 % probe success, latency stored as 0 ms)",8
+"Invalid rows removed (p95 < p50, non-positive, success % outside 0-100)",0
+Low-coverage rows removed (samples >= 36 of 72 scheduled inference probes per day),34
+Final rows analysed,822

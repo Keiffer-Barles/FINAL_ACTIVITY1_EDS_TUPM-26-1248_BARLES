@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Signed Out · {{ project.TOPIC_ID }}{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block flashes %}{% endblock %}
+{% block content %}
+<section class="auth-stage">
+    {% include '_auth_background.html' %}
+    <div class="auth-card signout" style="text-align:center">
+        <div class="signal" aria-hidden="true" style="margin-top:4px"><i></i><i></i><i></i><i></i></div>
+        <svg class="check" viewBox="0 0 90 90" aria-hidden="true">
+            <circle cx="45" cy="45" r="40"/><path d="M27 46 l12 12 l24 -26"/>
+        </svg>
+        <h1>You are signed out</h1>
+        <p class="sub">Your session has ended. Protected research pages now require signing in again.</p>
+        <div class="fade-late">
+            <a class="btn" href="{{ url_for('login') }}">Back to Sign In</a>
+            <p class="auth-switch"><a href="{{ url_for('home') }}">Return to the home page</a></p>
+        </div>
+    </div>
+</section>
+{% endblock %}

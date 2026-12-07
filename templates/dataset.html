@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}Dataset · {{ project.TOPIC_ID }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <span class="eyebrow">Dataset and analysis view</span>
+    <h1>Cleaned data, filter and cleaning summary</h1>
+    <p>Everything below comes from the last pipeline run, so every row count can be traced from the raw file
+       to the final analysed subset.</p>
+</div>
+
+{% if not results %}
+<div class="card empty">
+    <h2>No results yet</h2>
+    <p class="muted">Run the analysis from the dashboard first.</p>
+    <a class="btn" href="{{ url_for('dashboard') }}">Go to the dashboard</a>
+</div>
+{% else %}
+<div class="grid cols-2">
+    <div class="card">
+        <h2>Approved unique filter</h2>
+        <table class="data">
+            <tbody>
+                <tr><td>Probe type</td><td class="left"><code>{{ results.filter.probe_type }}</code></td></tr>
+                <tr><td>Metric</td><td class="left"><code>{{ results.filter.metric }}</code> (time-to-first-token)</td></tr>
+                <tr><td>Regions (groups)</td><td class="left">{% for code, label in results.group_labels.items() %}<span class="tag {{ 'tokyo' if 'tokyo' in code else 'us' }}">{{ label }}</span> {% endfor %}</td></tr>
+                <tr><td>Date range</td><td class="left">{{ results.filter.start_date }} to {{ results.filter.end_date }}</td></tr>
+                <tr><td>Coverage rule</td><td class="left">{{ results.logs.clean.min_samples_rule }}</td></tr>
+            </tbody>
+        </table>
+        <p class="muted small">Defined in <code>analysis/config.py</code> and applied in Python (Stage 3).</p>
+    </div>
+    <div class="card">
+        <h2>Comparison groups</h2>
+        <table class="data">
+            <thead><tr><th>Group</th><th>Provider-days</th><th>Providers</th><th>Days</th></tr></thead>
+            <tbody>
+            {% for code, grp in results.stats.groups.items() %}
+                <tr><td><span class="tag {{ 'tokyo' if 'tokyo' in code else 'us' }}">{{ grp.label }}</span></td><td>{{ grp.n|num(0) }}</td><td>{{ grp.providers }}</td><td>{{ grp.days }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        <p class="muted small">Both regions probe the same set of model APIs, so the groups differ mainly by where the request comes from.</p>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Cleaning summary</h2>
+    <div class="table-wrap"><table class="data">
+        <thead><tr><th>Step</th><th>Rows</th></tr></thead>
+        <tbody>{% for row in results.cleaning_summary %}<tr><td>{{ row.step }}</td><td>{{ row.rows|num(0) }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <ul class="small muted">
+        <li><strong>Missing values:</strong> rows without p50 or p95 are dropped, not filled, because a guessed latency would distort the tail.</li>
+        <li><strong>Duplicates:</strong> the same date, provider, region, probe type and metric appearing twice.</li>
+        <li><strong>Failed days:</strong> days where every probe failed are stored by the source as 0 ms; they are excluded so they are not mistaken for very fast responses.</li>
+        <li><strong>Coverage:</strong> days with fewer than half of the scheduled probes give unreliable percentiles.</li>
+        <li><strong>Outliers:</strong> flagged with the IQR rule on the dashboard but kept, because unusual days may be genuine incidents.</li>
+        <li><strong>Units:</strong> {{ results.logs.standardize.unit }}; no conversion needed.</li>
+    </ul>
+</div>
+
+<div class="card">
+    <h2>Cleaned-data preview (first 15 rows)</h2>
+    {% if preview %}
+    <div class="table-wrap"><table class="data">
+        <thead><tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for row in preview %}<tr>{% for c in columns %}<td>{{ row[c]|num(2) if row[c] is number else row[c] }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+    <p><a class="btn secondary" href="{{ url_for('download_cleaned') }}">Download the full cleaned CSV</a></p>
+    {% else %}
+    <p class="muted">The cleaned file is not available yet. Run the analysis from the dashboard.</p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2>Key numerical results</h2>
+    <div class="table-wrap"><table class="data">
+        <thead><tr><th>Variable</th><th>Count</th><th>Mean</th><th>Median</th><th>Std. dev.</th><th>Variance</th><th>Skewness</th><th>IQR</th></tr></thead>
+        <tbody>
+        {% for key, label in [('p50_ms','p50 TTFT (ms)'), ('p95_ms','p95 TTFT (ms)'), ('tail_ratio','Spike ratio')] %}
+        {% set v = results.stats.descriptive[key] %}{% set dp = 3 if key == 'tail_ratio' else 1 %}
+        <tr><td>{{ label }}</td><td>{{ v.count|num(0) }}</td><td>{{ v.mean|num(dp) }}</td><td>{{ v.median|num(dp) }}</td><td>{{ v.std|num(dp) }}</td><td>{{ v.variance|num(dp) }}</td><td>{{ v.skewness|num(2) }}</td><td>{{ v.iqr|num(dp) }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,188 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard · {{ project.TOPIC_ID }}{% endblock %}
+{% block content %}
+
+{% if not results %}
+<div class="card empty">
+    <span class="eyebrow">Research dashboard</span>
+    <h1>No results yet</h1>
+    <p class="muted">Run the pipeline to load the dataset, apply the filter, clean the data, compute the
+       statistics and generate all graphs and animations.</p>
+    {% set label = 'Run Analysis' %}{% include '_run_button.html' %}
+</div>
+{% else %}
+{% set s = results.stats %}
+{% set d = s.descriptive %}
+{% set g = s.groups %}
+{% set it = s.interpretation %}
+
+<div class="page-head" style="display:flex; gap:16px; align-items:flex-end; justify-content:space-between; flex-wrap:wrap">
+    <div>
+        <span class="eyebrow">{{ results.project.topic_id }} &middot; Research dashboard</span>
+        <h1>{{ results.project.title }}</h1>
+        <p>Source: <a href="{{ results.dataset.url }}" target="_blank" rel="noopener">{{ results.dataset.name }}</a>
+           ({{ results.dataset.license }}) &middot; Subset: {{ results.filter.probe_type }} / {{ results.filter.metric|upper }} probes,
+           {{ results.group_labels.values()|join(' vs ') }}, {{ results.subset.first_day }} to {{ results.subset.last_day }}</p>
+        <p class="small">Last run: {{ results.generated_at }} &middot; processing time {{ results.timings_seconds.total|num(2) }} s</p>
+    </div>
+    {% set label = 'Run Analysis' %}{% include '_run_button.html' %}
+</div>
+
+<div class="grid cols-4" style="margin-bottom:20px">
+    <div class="stat"><div class="label">Observations analysed</div><div class="value">{{ results.subset.rows|num(0) }}</div><div class="unit">provider-days</div></div>
+    <div class="stat"><div class="label">Providers / days</div><div class="value">{{ results.subset.providers }} / {{ results.subset.days }}</div><div class="unit">model APIs / calendar days</div></div>
+    <div class="stat"><div class="label">Median p95 TTFT</div><div class="value">{{ d.p95_ms.median|num(0) }} <span class="unit">ms</span></div><div class="unit">median p50: {{ d.p50_ms.median|num(0) }} ms</div></div>
+    <div class="stat"><div class="label">Median spike ratio</div><div class="value">{{ d.tail_ratio.median|num(2) }}&times;</div><div class="unit">p95 / p50</div></div>
+</div>
+
+<div class="card">
+    <h2>1. Descriptive statistics</h2>
+    <p class="muted small">Sample statistics (NumPy, ddof = {{ results.settings.ddof }}). Variance is in squared units.</p>
+    <div class="table-wrap"><table class="data">
+        <thead><tr><th>Variable</th><th>Unit</th><th>Count</th><th>Mean</th><th>Median</th><th>Std. dev.</th><th>Variance</th><th>Min</th><th>Max</th></tr></thead>
+        <tbody>
+        {% for key, label, unit in [('p50_ms','Median TTFT (p50)','ms'), ('p95_ms','Tail TTFT (p95)','ms'), ('tail_ratio','Spike ratio (p95/p50)','–')] %}
+        {% set v = d[key] %}{% set dp = 1 if unit == 'ms' else 3 %}
+        <tr><td>{{ label }}</td><td>{{ unit }}</td><td>{{ v.count|num(0) }}</td><td>{{ v.mean|num(dp) }}</td><td>{{ v.median|num(dp) }}</td>
+            <td>{{ v.std|num(dp) }}</td><td>{{ v.variance|num(dp) }}{{ ' ms²' if unit == 'ms' }}</td><td>{{ v.min|num(dp) }}</td><td>{{ v.max|num(dp) }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+    <p class="finding"><strong>Finding:</strong> {{ it.descriptive }}</p>
+</div>
+
+<div class="grid cols-2">
+    <div class="card">
+        <h2>2. Distribution</h2>
+        <div class="table-wrap"><table class="data">
+            <thead><tr><th>Variable</th><th>Skewness</th><th>Q1</th><th>Q3</th><th>IQR</th><th>Range</th></tr></thead>
+            <tbody>
+            {% for key, label in [('p50_ms','p50 (ms)'), ('p95_ms','p95 (ms)'), ('tail_ratio','Spike ratio')] %}
+            {% set v = d[key] %}{% set dp = 3 if key == 'tail_ratio' else 1 %}
+            <tr><td>{{ label }}</td><td>{{ v.skewness|num(2) }}</td><td>{{ v.q1|num(dp) }}</td><td>{{ v.q3|num(dp) }}</td><td>{{ v.iqr|num(dp) }}</td><td>{{ v.range|num(dp) }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+        <p class="muted small">Skewness: adjusted Fisher-Pearson coefficient G1.</p>
+        <p class="finding"><strong>Finding:</strong> {{ it.distribution }}</p>
+    </div>
+    <div class="card">
+        <h2>3. Outlier assessment (IQR rule)</h2>
+        <div class="table-wrap"><table class="data">
+            <thead><tr><th>Variable</th><th>Lower fence</th><th>Upper fence</th><th>Flagged</th><th>%</th></tr></thead>
+            <tbody>
+            {% for key, label in [('p95_ms','p95 (ms)'), ('tail_ratio','Spike ratio')] %}
+            {% set o = s.outliers[key] %}
+            <tr><td>{{ label }}</td><td>{{ o.lower_fence|num(2) }}</td><td>{{ o.upper_fence|num(2) }}</td><td>{{ o.flagged|num(0) }}</td><td>{{ o.flagged_pct|num(1) }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+        <p class="muted small">Fences = Q1 &minus; {{ results.settings.iqr_multiplier }}&times;IQR and Q3 + {{ results.settings.iqr_multiplier }}&times;IQR. Flagged rows are kept.</p>
+        <p class="finding"><strong>Finding:</strong> {{ it.outliers }}</p>
+    </div>
+</div>
+
+<div class="grid cols-2">
+    <div class="card">
+        <h2>4. Correlation: p50 vs p95</h2>
+        <div class="grid cols-2">
+            <div class="stat"><div class="label">Spearman &rho; (rank)</div><div class="value">{{ s.correlation.spearman_rho|num(3) }}</div></div>
+            <div class="stat"><div class="label">Pearson r (linear)</div><div class="value">{{ s.correlation.pearson_r|num(3) }}</div></div>
+        </div>
+        <p class="muted small">n = {{ s.correlation.n|num(0) }} paired provider-days. Spearman is the main measure because both variables are strongly skewed; Pearson on log10 values = {{ s.correlation.log_pearson_r|num(3) }}.</p>
+        <p class="finding"><strong>Finding:</strong> {{ it.correlation }}</p>
+    </div>
+    <div class="card">
+        <h2>5. Group comparison: Tokyo vs US Central</h2>
+        <div class="table-wrap"><table class="data">
+            <thead><tr><th>Measure</th>{% for code, grp in g.items() %}<th><span class="tag {{ 'tokyo' if 'tokyo' in code else 'us' }}">{{ grp.label }}</span></th>{% endfor %}</tr></thead>
+            <tbody>
+                <tr><td>Provider-days (n)</td>{% for c, grp in g.items() %}<td>{{ grp.n|num(0) }}</td>{% endfor %}</tr>
+                <tr><td>Providers / days</td>{% for c, grp in g.items() %}<td>{{ grp.providers }} / {{ grp.days }}</td>{% endfor %}</tr>
+                <tr><td>Median p50 (ms)</td>{% for c, grp in g.items() %}<td>{{ grp.p50.median|num(1) }}</td>{% endfor %}</tr>
+                <tr><td>Median p95 (ms)</td>{% for c, grp in g.items() %}<td>{{ grp.p95.median|num(1) }}</td>{% endfor %}</tr>
+                <tr><td>Mean p95 (ms)</td>{% for c, grp in g.items() %}<td>{{ grp.p95.mean|num(1) }}</td>{% endfor %}</tr>
+                <tr><td>Std. dev. p95 (ms)</td>{% for c, grp in g.items() %}<td>{{ grp.p95.std|num(1) }}</td>{% endfor %}</tr>
+                <tr><td>Median spike ratio</td>{% for c, grp in g.items() %}<td>{{ grp.tail_ratio.median|num(2) }}</td>{% endfor %}</tr>
+                <tr><td>Spike days (p95 &ge; {{ results.settings.spike_threshold }}&times; p50)</td>{% for c, grp in g.items() %}<td>{{ grp.spike_days }} ({{ grp.spike_pct|num(1) }} %)</td>{% endfor %}</tr>
+            </tbody>
+        </table></div>
+        <p class="finding"><strong>Finding:</strong> {{ it.groups }}</p>
+    </div>
+</div>
+
+<div class="card">
+    <h2>6. Providers ranked by typical spike ratio</h2>
+    <div class="table-wrap"><table class="data">
+        <thead><tr><th>Provider</th><th>Days (both regions)</th><th>Median p50 (ms)</th><th>Median p95 (ms)</th><th>Median spike ratio</th><th>Spike days (%)</th></tr></thead>
+        <tbody>
+        {% for p in s.providers %}
+        <tr><td>{{ p.provider }}</td><td>{{ p.days }}</td><td>{{ p.median_p50|num(1) }}</td><td>{{ p.median_p95|num(1) }}</td><td>{{ p.median_ratio|num(2) }}</td><td>{{ p.spike_pct|num(1) }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+    <p class="finding"><strong>Finding:</strong> {{ it.providers }}</p>
+</div>
+
+<h2 style="margin-top:28px">Static graphs</h2>
+<div class="card">
+    <h3>Figure 1. Distribution of daily p95 TTFT</h3>
+    <p class="question">Question: How are tail latencies distributed, and do the two regions differ?</p>
+    <figure>
+        <img src="{{ url_for('output_file', kind='static', filename=results.files.static.histogram) }}?v={{ results.generated_at|urlencode }}" alt="Histogram of daily p95 time-to-first-token for Tokyo and US Central">
+        <figcaption>Log-scaled x-axis in milliseconds; bars count provider-days. n = {{ results.subset.rows|num(0) }}.</figcaption>
+    </figure>
+    <p class="finding"><strong>Finding:</strong> {{ it.distribution }}</p>
+</div>
+<div class="grid cols-2">
+    <div class="card">
+        <h3>Figure 2. Spike ratio by region</h3>
+        <p class="question">Question: Are latency spikes larger from one region?</p>
+        <figure>
+            <img src="{{ url_for('output_file', kind='static', filename=results.files.static.boxplot) }}?v={{ results.generated_at|urlencode }}" alt="Boxplot of spike ratio p95 over p50 by region">
+            <figcaption>Boxes show Q1 to Q3 with the median; the dotted line is the spike threshold.</figcaption>
+        </figure>
+        <p class="finding"><strong>Finding:</strong> {{ it.groups }}</p>
+    </div>
+    <div class="card">
+        <h3>Figure 3. Median vs tail latency</h3>
+        <p class="question">Question: Do providers that are slow at the median also spike in the tail?</p>
+        <figure>
+            <img src="{{ url_for('output_file', kind='static', filename=results.files.static.scatter) }}?v={{ results.generated_at|urlencode }}" alt="Scatter plot of p50 versus p95 time-to-first-token">
+            <figcaption>Each dot is one provider-day; points above the dotted line are spike days.</figcaption>
+        </figure>
+        <p class="finding"><strong>Finding:</strong> {{ it.correlation }}</p>
+    </div>
+</div>
+
+<h2 style="margin-top:28px">Data animations</h2>
+<div class="card">
+    <h3>Animation 1. Daily median p95 TTFT by region</h3>
+    <p class="question">Frame variable: calendar day (UTC), {{ results.subset.first_day }} to {{ results.subset.last_day }}. Press <strong>Play</strong> to reveal the trend one day at a time, <strong>Pause</strong> to stop, or drag the slider.</p>
+    <iframe class="anim-frame" title="Animation 1: daily median p95 TTFT by region"
+            src="{{ url_for('output_file', kind='animations', filename=results.files.animations.trend) }}?v={{ results.generated_at|urlencode }}"></iframe>
+    <p class="finding"><strong>What it reveals:</strong> each point is the median p95 TTFT across the providers measured that day in each region (ms; fixed y-axis). Sudden jumps show days when the typical provider's tail latency rose, and the gap between the lines shows how the regions compare over time. Days have few providers, so single-day jumps should be read with care.</p>
+</div>
+<div class="card">
+    <h3>Animation 2. Provider p50 vs p95, day by day</h3>
+    <p class="question">Frame variable: calendar day. Each dot is one provider in one region; colour = region; axes are fixed log scales in ms.</p>
+    <iframe class="anim-frame" title="Animation 2: provider p50 vs p95 per day"
+            src="{{ url_for('output_file', kind='animations', filename=results.files.animations.providers) }}?v={{ results.generated_at|urlencode }}"></iframe>
+    <p class="finding"><strong>What it reveals:</strong> dots that jump above the dotted line are spike days (p95 &ge; {{ results.settings.spike_threshold }}&times; p50). Watching the frames shows which providers spike repeatedly and whether spikes appear in both regions on the same day (suggesting a provider-side cause) or in only one (suggesting a network or regional cause). Hover over a dot to see the provider name.</p>
+</div>
+
+<div class="card">
+    <h2>Downloads (signed-in users only)</h2>
+    <ul>
+        <li><a href="{{ url_for('download_cleaned') }}">Cleaned dataset (CSV)</a></li>
+        {% for f in ['results.json', 'cleaning_summary.csv', 'descriptive_statistics.csv', 'group_comparison.csv', 'top_spike_providers.csv'] %}
+        <li><a href="{{ url_for('output_file', kind='tables', filename=f, download=1) }}">{{ f }}</a></li>
+        {% endfor %}
+        {% for name, f in results.files.static.items() %}<li><a href="{{ url_for('output_file', kind='static', filename=f, download=1) }}">{{ f }}</a></li>{% endfor %}
+        {% for name, f in results.files.animations.items() %}<li><a href="{{ url_for('output_file', kind='animations', filename=f, download=1) }}">{{ f }}</a> (self-contained HTML animation)</li>{% endfor %}
+    </ul>
+    <p class="muted small">Processing time by stage (s):
+        {% for k, v in results.timings_seconds.items() %}{{ k }} {{ v|num(3) }}{{ ' · ' if not loop.last }}{% endfor %}</p>
+</div>
+{% endif %}
+{% endblock %}

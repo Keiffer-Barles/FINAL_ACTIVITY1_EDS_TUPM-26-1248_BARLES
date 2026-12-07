@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ project.TOPIC_ID }} Latency Research{% endblock %}</title>
+    <link rel="icon" href="{{ url_for('static', filename='images/logo.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<header class="topbar">
+    <div class="inner">
+        <a class="brand" href="{{ url_for('home') }}">
+            <img class="logo" src="{{ url_for('static', filename='images/logo.svg') }}" alt="">
+            <span>{{ project.TOPIC_ID }} Latency Lab<small>{{ project.TOPIC_NAME }}</small></span>
+        </a>
+        <nav class="nav">
+            <a href="{{ url_for('home') }}" class="{{ 'active' if request.endpoint == 'home' }}">Home</a>
+            <a href="{{ url_for('about') }}" class="{{ 'active' if request.endpoint == 'about' }}">Methodology</a>
+            {% if current_user.is_authenticated %}
+                <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' }}">Dashboard</a>
+                <a href="{{ url_for('dataset') }}" class="{{ 'active' if request.endpoint == 'dataset' }}">Dataset</a>
+                <form method="POST" action="{{ url_for('logout') }}">
+                    {{ logout_form.hidden_tag() }}
+                    <button type="submit" class="pill">Sign Out</button>
+                </form>
+            {% else %}
+                <a href="{{ url_for('login') }}" class="{{ 'active' if request.endpoint == 'login' }}">Sign In</a>
+                <a href="{{ url_for('register') }}" class="pill {{ 'active' if request.endpoint == 'register' }}">Sign Up</a>
+            {% endif %}
+        </nav>
+    </div>
+</header>
+
+<main>
+    {% block flashes %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <ul class="flashes">
+            {% for category, msg in messages %}<li class="flash {{ category }}">{{ msg }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+    {% endwith %}
+    {% endblock %}
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="site">
+    {{ project.PROJECT_TITLE }} &middot; Computer Programming 1 Final Project &middot;
+    Data: LLM Latency Tracker by llmlatency.dev (CC-BY-4.0)
+</footer>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

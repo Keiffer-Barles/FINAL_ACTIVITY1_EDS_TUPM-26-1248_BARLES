@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Methodology · {{ project.TOPIC_ID }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <span class="eyebrow">About and methodology</span>
+    <h1>How this analysis works</h1>
+    <p>{{ project.RESEARCH_QUESTION }}</p>
+</div>
+
+<div class="grid cols-2">
+    <div class="card">
+        <h2>Dataset source</h2>
+        <table class="data"><tbody>
+            <tr><td>Dataset</td><td class="left">{{ project.DATASET.name }}</td></tr>
+            <tr><td>Provider</td><td class="left">{{ project.DATASET.provider }}</td></tr>
+            <tr><td>URL</td><td class="left"><a href="{{ project.DATASET.url }}" target="_blank" rel="noopener">Kaggle page</a></td></tr>
+            <tr><td>License</td><td class="left">{{ project.DATASET.license }}</td></tr>
+            <tr><td>DOI</td><td class="left">{{ project.DATASET.doi }}</td></tr>
+        </tbody></table>
+        <p class="small" style="margin-top:12px"><strong>Measurement method.</strong> {{ project.DATASET.method }}</p>
+        <p class="small"><strong>What "latency" means here.</strong> {{ project.DATASET.latency_definition }}</p>
+    </div>
+    <div class="card">
+        <h2>Processing steps</h2>
+        <ol class="steps small">
+            <li><strong>Load</strong> the Kaggle CSV and verify the required columns.</li>
+            <li><strong>Standardize</strong> dates, numbers and labels; count conversion failures.</li>
+            <li><strong>Filter</strong> to inference/TTFT probes from Tokyo and US Central in the approved date range.</li>
+            <li><strong>Clean</strong>: drop missing values, duplicates, failed (0 %) days and low-coverage days.</li>
+            <li><strong>Analyze</strong> with NumPy: mean, median, sample SD and variance, skewness, IQR outliers, Spearman/Pearson correlation, group comparison.</li>
+            <li><strong>Visualize</strong>: 3 Matplotlib graphs and 2 Plotly animations from the same data.</li>
+            <li><strong>Present</strong> the results on login-protected pages.</li>
+            <li><strong>Export</strong> the cleaned CSV, result tables, PNG graphs and HTML animations.</li>
+        </ol>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Key definitions and equations</h2>
+    <ul>
+        <li><strong>Spike ratio</strong> = p95 / p50 (unitless). A ratio of 2 means the slowest 5 % of requests wait at least twice as long as the median request.</li>
+        <li><strong>Spike day</strong>: a provider-day with spike ratio &ge; {{ project.SPIKE_RATIO_THRESHOLD }} (a project-defined threshold, not an industry standard).</li>
+        <li><strong>Sample variance</strong>: s&sup2; = &Sigma;(x &minus; x&#772;)&sup2; / (n &minus; 1); standard deviation s = &radic;s&sup2; (NumPy <code>ddof=1</code>), because the observed days are a sample of the providers' behaviour.</li>
+        <li><strong>Skewness</strong>: adjusted Fisher-Pearson G1 = [m&#8323; / m&#8322;<sup>3/2</sup>] &times; &radic;(n(n&minus;1)) / (n&minus;2).</li>
+        <li><strong>Outliers</strong>: values below Q1 &minus; 1.5&times;IQR or above Q3 + 1.5&times;IQR are flagged, not removed.</li>
+        <li><strong>Correlation</strong>: Spearman &rho; (Pearson r of the ranks) is the main measure because both variables are skewed; Pearson r is also reported.</li>
+    </ul>
+</div>
+
+<div class="grid cols-2">
+    <div class="card">
+        <h2>Application features</h2>
+        <ul class="small">
+            <li>Animated Sign Up, Sign In and Sign Out pages (CSS animations themed on network packets and signal bars).</li>
+            <li>Passwords stored as salted hashes (Werkzeug); Flask-Login sessions; CSRF tokens on every form, including Sign Out.</li>
+            <li>Dashboard, dataset view, graphs, animations and downloads all require signing in.</li>
+            <li>A Run Analysis button that re-executes the whole pipeline and regenerates every output.</li>
+            <li>Readable error messages for bad logins, expired forms, missing files and data problems.</li>
+        </ul>
+        <p class="small muted">Built on Laboratory Activity 10 (Flask, Jinja2, Flask-WTF, Flask-SQLAlchemy with SQLite, Flask-Login).</p>
+    </div>
+    <div class="card">
+        <h2>Limitations</h2>
+        <ul class="small">
+            <li>Each row is a <em>daily</em> p50/p95, not a single request, so short spikes inside a day are summarised, not seen individually.</li>
+            <li>TTFT includes network distance, so regional differences mix geography with provider performance; it does not prove which causes a spike.</li>
+            <li>Only 6 model APIs are measured from both regions, and some appear on few days, so per-provider results are uncertain.</li>
+            <li>Probes use a short prompt; real applications with long prompts would see longer TTFT.</li>
+            <li>The spike threshold (p95 &ge; 2&times; p50) is a project choice; other thresholds would change the spike counts.</li>
+        </ul>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Relationship to the research paper</h2>
+    <p>The IEEE paper reports the same subset, filter, cleaning steps and statistics shown on the dashboard.
+       {% if results %}The current results were generated on {{ results.generated_at }} from
+       {{ results.subset.rows|num(0) }} provider-days.{% endif %} Figures 1 to 3 and frames from both animations in
+       the paper are exported directly from <code>outputs/</code>, so the paper and the application stay consistent.</p>
+</div>
+{% endblock %}

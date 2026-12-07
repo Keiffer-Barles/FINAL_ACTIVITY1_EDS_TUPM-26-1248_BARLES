@@ -1,0 +1,4 @@
+<form method="POST" action="{{ url_for('run_analysis') }}" data-loading="Running analysis...">
+    {{ run_form.hidden_tag() }}
+    <button type="submit" class="btn"><span class="spinner"></span><span class="label">{{ label or 'Run Analysis' }}</span></button>
+</form>

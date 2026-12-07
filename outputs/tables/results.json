@@ -1,0 +1,434 @@
+{
+  "generated_at": "2026-12-07 09:59:10 UTC",
+  "project": {
+    "title": "Regional Tail-Latency Spikes in LLM Inference Time-to-First-Token",
+    "topic_id": "AIP-01",
+    "topic_name": "Inference Latency Spikes",
+    "question": "How do median (p50) and tail (p95) time-to-first-token (TTFT) latency, and the size of latency spikes (p95 relative to p50), differ for hosted LLM inference APIs probed from Asia (Tokyo) and from the United States (Central)?"
+  },
+  "dataset": {
+    "name": "LLM Latency Tracker - daily_aggregates.csv",
+    "provider": "llmlatency.dev",
+    "url": "https://www.kaggle.com/datasets/llmlatency/llm-latency-tracker",
+    "file": "daily_aggregates.csv (Kaggle download, 27,236 rows, 2026-07-23 to 2026-12-07)",
+    "code": "https://github.com/mazamaka/llm-latency-tracker (probe and aggregation code)",
+    "doi": "10.5281/zenodo.24241853",
+    "license": "CC-BY-4.0 (attribution: llmlatency.dev)",
+    "method": "Probes run from servers in several regions. Inference probes send a real streaming completion request to each provider's model API about every 20 minutes (72 scheduled per day) and record time-to-first-token (TTFT). Each row of daily_aggregates.csv gives the daily p50 and p95 of those probes, the number of probes (samples) and the percentage that succeeded.",
+    "latency_definition": "Time-to-first-token (TTFT): the time from sending the request until the first generated token arrives at the probe. It INCLUDES network travel, TLS, provider-side queuing and the model's prompt-processing (prefill) step. It does NOT include the time to generate the rest of the answer."
+  },
+  "filter": {
+    "probe_type": "inference",
+    "metric": "ttft",
+    "regions": [
+      "ap-tokyo",
+      "us-central"
+    ],
+    "start_date": "2026-07-24",
+    "end_date": "2026-12-07"
+  },
+  "group_labels": {
+    "ap-tokyo": "Asia (Tokyo)",
+    "us-central": "US (Central)"
+  },
+  "settings": {
+    "ddof": 1,
+    "spike_threshold": 2.0,
+    "iqr_multiplier": 1.5,
+    "min_samples": 36
+  },
+  "logs": {
+    "load": {
+      "file": "daily_aggregates.csv",
+      "rows_loaded": 27236,
+      "columns": [
+        "date",
+        "provider",
+        "region",
+        "probe_type",
+        "metric",
+        "p50_ms",
+        "p95_ms",
+        "samples",
+        "success_pct"
+      ]
+    },
+    "standardize": {
+      "conversion_failures": {
+        "date": 0,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "samples": 0,
+        "success_pct": 0
+      },
+      "unit": "milliseconds (as reported by source)"
+    },
+    "filter": {
+      "filter_steps": [
+        {
+          "condition": "All standardized rows",
+          "rows": 27236
+        },
+        {
+          "condition": "probe_type = inference and metric = ttft",
+          "rows": 1753
+        },
+        {
+          "condition": "Region in ap-tokyo, us-central",
+          "rows": 864
+        },
+        {
+          "condition": "Date between 2026-07-24 and 2026-12-07",
+          "rows": 864
+        }
+      ]
+    },
+    "clean": {
+      "rows_in": 864,
+      "missing_dropped": 0,
+      "duplicates_removed": 0,
+      "failed_days_removed": 8,
+      "invalid_removed": 0,
+      "low_coverage_removed": 34,
+      "min_samples_rule": "samples >= 36 of 72 scheduled inference probes per day",
+      "rows_out": 822
+    }
+  },
+  "cleaning_summary": [
+    {
+      "step": "Rows loaded from daily_aggregates.csv (day x provider x region x probe type)",
+      "rows": 27236
+    },
+    {
+      "step": "Conversion failures: date",
+      "rows": 0
+    },
+    {
+      "step": "Conversion failures: p50_ms",
+      "rows": 0
+    },
+    {
+      "step": "Conversion failures: p95_ms",
+      "rows": 0
+    },
+    {
+      "step": "Conversion failures: samples",
+      "rows": 0
+    },
+    {
+      "step": "Conversion failures: success_pct",
+      "rows": 0
+    },
+    {
+      "step": "After filter: All standardized rows",
+      "rows": 27236
+    },
+    {
+      "step": "After filter: probe_type = inference and metric = ttft",
+      "rows": 1753
+    },
+    {
+      "step": "After filter: Region in ap-tokyo, us-central",
+      "rows": 864
+    },
+    {
+      "step": "After filter: Date between 2026-07-24 and 2026-12-07",
+      "rows": 864
+    },
+    {
+      "step": "Rows with missing p50/p95 dropped",
+      "rows": 0
+    },
+    {
+      "step": "Duplicate rows removed",
+      "rows": 0
+    },
+    {
+      "step": "Failed days removed (0 % probe success, latency stored as 0 ms)",
+      "rows": 8
+    },
+    {
+      "step": "Invalid rows removed (p95 < p50, non-positive, success % outside 0-100)",
+      "rows": 0
+    },
+    {
+      "step": "Low-coverage rows removed (samples >= 36 of 72 scheduled inference probes per day)",
+      "rows": 34
+    },
+    {
+      "step": "Final rows analysed",
+      "rows": 822
+    }
+  ],
+  "subset": {
+    "rows": 822,
+    "providers": 6,
+    "days": 135,
+    "first_day": "2026-07-24",
+    "last_day": "2026-12-06"
+  },
+  "stats": {
+    "descriptive": {
+      "p50_ms": {
+        "count": 822,
+        "mean": 1385.3339416058395,
+        "median": 1437.35,
+        "std": 363.759379757814,
+        "variance": 132320.8863617895,
+        "min": 513.7,
+        "max": 3806.5,
+        "range": 3292.8,
+        "q1": 1303.3500000000001,
+        "q3": 1569.925,
+        "iqr": 266.5749999999998,
+        "skewness": 0.13763643518139,
+        "p95": 1841.0499999999997
+      },
+      "p95_ms": {
+        "count": 822,
+        "mean": 2400.4548661800486,
+        "median": 1826.25,
+        "std": 1835.1121620098754,
+        "variance": 3367636.647156559,
+        "min": 667.8,
+        "max": 10372.4,
+        "range": 9704.6,
+        "q1": 1616.4,
+        "q3": 2190.6,
+        "iqr": 574.1999999999998,
+        "skewness": 2.314975703740061,
+        "p95": 7093.574999999995
+      },
+      "tail_ratio": {
+        "count": 822,
+        "mean": 1.6339742214072364,
+        "median": 1.2957977689855156,
+        "std": 0.8772796750230468,
+        "variance": 0.7696196282085426,
+        "min": 1.0538530580843697,
+        "max": 5.846566315653465,
+        "range": 4.792713257569096,
+        "q1": 1.2346844525147873,
+        "q3": 1.4146926414631227,
+        "iqr": 0.18000818894833537,
+        "skewness": 2.567570373468095,
+        "p95": 3.8757014828020164
+      }
+    },
+    "outliers": {
+      "p95_ms": {
+        "q1": 1616.4,
+        "q3": 2190.6,
+        "iqr": 574.1999999999998,
+        "lower_fence": 755.1000000000004,
+        "upper_fence": 3051.8999999999996,
+        "flagged": 146,
+        "flagged_pct": 17.761557177615572
+      },
+      "tail_ratio": {
+        "q1": 1.2346844525147873,
+        "q3": 1.4146926414631227,
+        "iqr": 0.18000818894833537,
+        "lower_fence": 0.9646721690922843,
+        "upper_fence": 1.6847049248856258,
+        "flagged": 140,
+        "flagged_pct": 17.0316301703163
+      }
+    },
+    "correlation": {
+      "pearson_r": 0.6669399791178595,
+      "spearman_rho": 0.9205128863129978,
+      "log_pearson_r": 0.7940717130302335,
+      "n": 822,
+      "note": ""
+    },
+    "groups": {
+      "ap-tokyo": {
+        "label": "Asia (Tokyo)",
+        "n": 411,
+        "providers": 6,
+        "days": 135,
+        "p50": {
+          "count": 411,
+          "mean": 1413.7530413625304,
+          "median": 1423.4,
+          "std": 328.01047396906466,
+          "variance": 107590.87103341045,
+          "min": 809.9,
+          "max": 3806.5,
+          "range": 2996.6,
+          "q1": 1318.8,
+          "q3": 1534.9,
+          "iqr": 216.10000000000014,
+          "skewness": 1.5726809544403892,
+          "p95": 1873.85
+        },
+        "p95": {
+          "count": 411,
+          "mean": 2366.927493917275,
+          "median": 1773.7,
+          "std": 1793.0362539281737,
+          "variance": 3214979.0079007777,
+          "min": 980.9,
+          "max": 10372.4,
+          "range": 9391.5,
+          "q1": 1616.5,
+          "q3": 2027.25,
+          "iqr": 410.75,
+          "skewness": 2.4409478352034735,
+          "p95": 6905.1
+        },
+        "tail_ratio": {
+          "count": 411,
+          "mean": 1.5737433762970225,
+          "median": 1.2578225711941873,
+          "std": 0.8240680846072209,
+          "variance": 0.6790882080682139,
+          "min": 1.0538530580843697,
+          "max": 5.649910554561717,
+          "range": 4.596057496477347,
+          "q1": 1.2015103211089557,
+          "q3": 1.3452946704255604,
+          "iqr": 0.14378434931660466,
+          "skewness": 2.611768267126233,
+          "p95": 3.706864258079678
+        },
+        "spike_days": 64,
+        "spike_pct": 15.571776155717762
+      },
+      "us-central": {
+        "label": "US (Central)",
+        "n": 411,
+        "providers": 6,
+        "days": 135,
+        "p50": {
+          "count": 411,
+          "mean": 1356.9148418491484,
+          "median": 1456.2,
+          "std": 394.6573265056004,
+          "variance": 155754.4053645481,
+          "min": 513.7,
+          "max": 2865.9,
+          "range": 2352.2,
+          "q1": 1263.15,
+          "q3": 1599.75,
+          "iqr": 336.5999999999999,
+          "skewness": -0.6194395654068574,
+          "p95": 1807.1
+        },
+        "p95": {
+          "count": 411,
+          "mean": 2433.9822384428226,
+          "median": 1922.6,
+          "std": 1877.832362488885,
+          "variance": 3526254.3816105872,
+          "min": 667.8,
+          "max": 9990.6,
+          "range": 9322.800000000001,
+          "q1": 1618.4,
+          "q3": 2303.25,
+          "iqr": 684.8499999999999,
+          "skewness": 2.2072092472955167,
+          "p95": 7352.65
+        },
+        "tail_ratio": {
+          "count": 411,
+          "mean": 1.6942050665174504,
+          "median": 1.3251600698486612,
+          "std": 0.9245295904531655,
+          "variance": 0.8547549636234979,
+          "min": 1.143259305598999,
+          "max": 5.846566315653465,
+          "range": 4.703307010054466,
+          "q1": 1.2731281371591634,
+          "q3": 1.4553446253366151,
+          "iqr": 0.18221648817745173,
+          "skewness": 2.513565397095058,
+          "p95": 4.089727886253562
+        },
+        "spike_days": 65,
+        "spike_pct": 15.815085158150852
+      }
+    },
+    "providers": [
+      {
+        "provider": "google",
+        "days": 135,
+        "median_p50": 1581.35,
+        "median_p95": 2720.8,
+        "median_ratio": 1.66,
+        "spike_pct": 47.04
+      },
+      {
+        "provider": "openrouter",
+        "days": 27,
+        "median_p50": 1467.35,
+        "median_p95": 1923.25,
+        "median_ratio": 1.3,
+        "spike_pct": 0.0
+      },
+      {
+        "provider": "groq",
+        "days": 132,
+        "median_p50": 1396.05,
+        "median_p95": 1800.4,
+        "median_ratio": 1.28,
+        "spike_pct": 0.76
+      },
+      {
+        "provider": "typesafe",
+        "days": 70,
+        "median_p50": 787.65,
+        "median_p95": 1005.3,
+        "median_ratio": 1.26,
+        "spike_pct": 0.0
+      },
+      {
+        "provider": "cerebras",
+        "days": 30,
+        "median_p50": 1420.45,
+        "median_p95": 1751.6,
+        "median_ratio": 1.24,
+        "spike_pct": 0.0
+      },
+      {
+        "provider": "geometric",
+        "days": 17,
+        "median_p50": 1279.9,
+        "median_p95": 1492.7,
+        "median_ratio": 1.15,
+        "spike_pct": 0.0
+      }
+    ],
+    "interpretation": {
+      "descriptive": "Across 822 provider-days, the typical (median) time-to-first-token was 1437 ms at p50 and 1826 ms at p95. The p95 mean (2400 ms) is higher than its median, showing that a minority of very slow provider-days pull the average up. The p95 standard deviation of 1835 ms (variance 3,367,637 ms\u00b2) shows how much tail latency varies between providers and days.",
+      "distribution": "Tail TTFT is strongly right-skewed (skewness 2.31). The middle 50 % of p95 values lie between 1616 and 2191 ms (IQR 574 ms), while the full range spans 9,705 ms. The median spike ratio is 1.30: on a typical day the 95th-percentile request waited about 1.3 times as long for its first token as the median request.",
+      "outliers": "The IQR rule (k = 1.5) flagged 146 provider-days (17.8 %) with p95 above 3,052 ms and 140 (17.0 %) with a spike ratio above 1.68. They are kept in the analysis: they may be real provider incidents, overload or routing changes, and a statistical flag alone does not prove a fault.",
+      "correlation": "p50 and p95 TTFT show a very strong positive monotonic association (Spearman rho = 0.92; Pearson r = 0.67). Providers that are slow at the median tend to be slow in the tail too, but the relationship is not perfect, so a provider with a fast median can still produce large spikes. This is an association, not evidence that one causes the other.",
+      "groups": "Median p95 TTFT was 1774 ms from Asia (Tokyo) (n = 411) and 1923 ms from US (Central) (n = 411), so probes from US (Central) waited about 149 ms longer in the tail than probes from Asia (Tokyo). Spike days (p95 \u2265 2 \u00d7 p50) were 15.6 % of Asia (Tokyo) provider-days and 15.8 % of US (Central) provider-days. These differences describe this sample only; they combine network distance to each provider's servers with provider load.",
+      "providers": "Spikes are not spread evenly: google accounts for 127 of the 129 spike days (98 %) and was a spike day on 47 % of its 270 provider-days. Providers also appear on different numbers of days because some were added to or removed from the tracker during the period, so per-provider results with few days are less certain."
+    }
+  },
+  "files": {
+    "static": {
+      "histogram": "fig1_p95_histogram.png",
+      "boxplot": "fig2_spike_ratio_boxplot.png",
+      "scatter": "fig3_p50_vs_p95_scatter.png"
+    },
+    "animations": {
+      "trend": "anim1_daily_p95_trend.html",
+      "providers": "anim2_provider_latency_by_day.html"
+    }
+  },
+  "timings_seconds": {
+    "load": 0.116,
+    "standardize": 0.113,
+    "filter": 0.021,
+    "clean": 0.024,
+    "analyze": 0.054,
+    "static_graphs": 1.171,
+    "animations": 4.196,
+    "export": 0.024,
+    "total": 5.72
+  }
+}
